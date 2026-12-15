@@ -1,0 +1,6 @@
+out/
+target/
+lib/
+data/
+reports.csv
+*.class
