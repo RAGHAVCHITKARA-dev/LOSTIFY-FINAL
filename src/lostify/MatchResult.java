@@ -23,5 +23,6 @@ public class MatchResult {
     public String toStorageLine() { return lostId + "|" + foundId + "|" + score + "|" + explanation.replace("|", "/"); }
     public String getLostId() { return lostId; }
     public String getFoundId() { return foundId; }
+    public String getExplanation() { return explanation; }
     public int getScore() { return score; }
 }
