@@ -1,92 +1,36 @@
 package lostify;
-
 public class MainMenu {
     private final InputHandler input;
-    private final ItemManager items;
-    private final MatchHistoryManager history;
-    private final FileManager files;
-    private final MatchingService matching = new MatchingService();
-    private final AnalyticsService analytics = new AnalyticsService();
-
-    public MainMenu(InputHandler input, ItemManager items, MatchHistoryManager history, FileManager files) {
-        this.input = input;
-        this.items = items;
-        this.history = history;
-        this.files = files;
-    }
-
+    private final User user;
+    private final ItemDAO items=new ItemDAO();
+    private final ClaimDAO claims=new ClaimDAO();
+    public MainMenu(InputHandler input,User user) { this.input=input; this.user=user; }
     public void run() {
-        boolean running = true;
-        while (running) {
-            System.out.println("\n========== LOSTIFY ==========");
-            System.out.println("1. Report lost item");
-            System.out.println("2. Report found item");
-            System.out.println("3. View all reports");
-            System.out.println("4. Search reports");
-            System.out.println("5. Find potential matches");
-            System.out.println("6. View match history");
-            System.out.println("7. View analytics");
-            System.out.println("8. Exit");
-            int choice = input.readInt("Choose: ", 1, 8);
-
+        while(true) {
+            System.out.println("\n=== STUDENT MENU ===\n1. Report lost item\n2. Report found item\n3. View reports\n4. Search reports\n5. Find matches\n6. Match history\n7. Claim item\n8. My claims\n9. Logout");
             try {
-                switch (choice) {
-                    case 1 -> addItem(true);
-                    case 2 -> addItem(false);
-                    case 3 -> items.displayAll();
-                    case 4 -> search();
-                    case 5 -> findMatches();
-                    case 6 -> history.displayAll();
-                    case 7 -> analytics.display(items);
-                    case 8 -> {
-                        files.saveItems(items);
-                        files.saveMatches(history);
-                        System.out.println("Data saved. Goodbye!");
-                        running = false;
-                    }
+                int choice=input.readInt("Choose: ",1,9);
+                switch(choice) {
+                    case 1: addItem(true); break;
+                    case 2: addItem(false); break;
+                    case 3: items.load().displayAll(); break;
+                    case 4: ItemReport[] results=items.load().search(input.readText("Keyword: ")); if(results.length==0) System.out.println("No matching reports found."); for(ItemReport i:results) i.displayDetails(); break;
+                    case 5: MatchingTask task=new MatchingTask(); Thread worker=new Thread(task); worker.start(); worker.join(); if(task.getFailure()!=null) throw task.getFailure(); new MatchDAO().load().displayAll(); break;
+                    case 6: new MatchDAO().load().displayAll(); break;
+                    case 7: claims.submit(input.readText("Found item ID: "),user.username(),input.readText("Private ownership proof: ")); System.out.println("Claim submitted."); break;
+                    case 8: for(Claim c:claims.list(user.username())) c.display(false); break;
+                    case 9: return;
                 }
-            } catch (IllegalArgumentException ex) {
-                System.out.println("Error: " + ex.getMessage());
-            } catch (RuntimeException ex) {
-                System.out.println("Something went wrong: " + ex.getMessage());
-            }
+            } catch(java.util.NoSuchElementException e) { return; }
+            catch(InterruptedException e) { Thread.currentThread().interrupt(); return; }
+            catch(Exception e) { System.out.println("Error: "+e.getMessage()); }
         }
     }
-
-    private void addItem(boolean lost) {
-        String name = input.readText("Item name: ");
-        String category = input.readText("Category: ");
-        String colour = input.readText("Colour: ");
-        String location = input.readText("Location: ");
-        String date = input.readText("Date (YYYY-MM-DD): ");
-        String description = input.readText("Description: ");
+    private void addItem(boolean lost) throws java.sql.SQLException {
+        String name=input.readText("Item name: "), category=input.readText("Category: "), colour=input.readText("Colour: "), location=input.readText("Location: "), date=input.readText("Date (YYYY-MM-DD): "), description=input.readText("Public description (keep unique ownership details private): ");
         InputValidator.validateDate(date);
-        String id = ItemManager.generateId(lost ? "L" : "F");
-        ItemReport report = lost
-                ? new LostItem(id, name, category, colour, location, date, description)
-                : new FoundItem(id, name, category, colour, location, date, description);
-        items.add(report);
-        files.saveItems(items);
-        System.out.println("Report saved successfully. Generated ID: " + id);
-    }
-
-    private void search() {
-        String keyword = input.readText("Enter keyword (name/category/colour/location/description): ");
-        ItemReport[] results = items.search(keyword);
-        if (results.length == 0) System.out.println("No matching reports found.");
-        else for (ItemReport item : results) item.displayDetails();
-    }
-
-    private void findMatches() {
-        MatchResult[] results = matching.findMatches(items);
-        if (results.length == 0) {
-            System.out.println("No potential matches found yet.");
-            return;
-        }
-        for (MatchResult result : results) {
-            history.add(result);
-            result.display();
-        }
-        files.saveMatches(history);
+        String id=ItemManager.generateId(lost?"L":"F");
+        ItemReport report=lost?new LostItem(id,name,category,colour,location,date,description):new FoundItem(id,name,category,colour,location,date,description);
+        report.setOwner(user.username()); items.insert(report); System.out.println("Saved: "+id);
     }
 }
