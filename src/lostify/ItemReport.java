@@ -14,13 +14,19 @@ public abstract class ItemReport {
         this.description = description;
     }
 
+    private String owner;
+    private ItemStatus status = ItemStatus.OPEN;
+    public String getOwner() { return owner; }
+    public void setOwner(String owner) { this.owner = owner; }
+    public ItemStatus getStatus() { return status; }
+    public void setStatus(ItemStatus status) { this.status = status; }
     public abstract String getReportType();
 
     public void displayDetails() {
         System.out.println("\n[" + getReportType() + "] " + id + " | " + name);
         System.out.println("Category: " + category + " | Colour: " + colour);
         System.out.println("Location: " + location + " | Date: " + date);
-        System.out.println("Description: " + description);
+        System.out.println("Description: " + description + " | Status: " + status);
     }
 
     public String toStorageLine() {

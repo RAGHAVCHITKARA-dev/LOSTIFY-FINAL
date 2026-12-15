@@ -1,64 +1,22 @@
 package lostify;
-
+import java.util.*;
 public class ItemManager {
-    private final ItemReport[] reports = new ItemReport[500];
-    private int count = 0;
-    private static int nextId = 101;
-
-    public static String generateId(String prefix) {
-        return prefix + nextId++;
-    }
-
+    private final ArrayList<ItemReport> reports=new ArrayList<>();
+    public static String generateId(String prefix) { return prefix+UUID.randomUUID(); }
     public void add(ItemReport item) {
-        if (count == reports.length) throw new IllegalStateException("Report storage is full.");
-        if (findById(item.getId()) != null) throw new IllegalArgumentException("Duplicate item ID.");
-        reports[count++] = item;
+        if(findById(item.getId())!=null) throw new IllegalArgumentException("Duplicate item ID.");
+        reports.add(item);
     }
-
-    public ItemReport findById(String id) {
-        for (int i = 0; i < count; i++) if (reports[i].getId().equalsIgnoreCase(id)) return reports[i];
-        return null;
-    }
-
+    public ItemReport findById(String id) { for(ItemReport i:reports) if(i.getId().equalsIgnoreCase(id)) return i; return null; }
     public ItemReport[] getLostItems() { return filterByType("LOST"); }
     public ItemReport[] getFoundItems() { return filterByType("FOUND"); }
-
-    private ItemReport[] filterByType(String type) {
-        int n = 0;
-        for (int i = 0; i < count; i++) if (reports[i].getReportType().equals(type)) n++;
-        ItemReport[] result = new ItemReport[n];
-        int index = 0;
-        for (int i = 0; i < count; i++) if (reports[i].getReportType().equals(type)) result[index++] = reports[i];
-        return result;
-    }
-
+    private ItemReport[] filterByType(String type) { return reports.stream().filter(i->i.getReportType().equals(type)).toArray(ItemReport[]::new); }
     public ItemReport[] search(String keyword) {
-        String key = keyword.toLowerCase();
-        ItemReport[] temp = new ItemReport[count];
-        int n = 0;
-        for (int i = 0; i < count; i++) {
-            ItemReport r = reports[i];
-            String searchable = (r.getName() + " " + r.getCategory() + " " + r.getColour() + " " +
-                    r.getLocation() + " " + r.getDescription()).toLowerCase();
-            if (searchable.contains(key)) temp[n++] = r;
-        }
-        ItemReport[] result = new ItemReport[n];
-        System.arraycopy(temp, 0, result, 0, n);
-        return result;
+        String key=keyword.toLowerCase(Locale.ROOT);
+        return reports.stream().filter(i->(i.getName()+" "+i.getCategory()+" "+i.getColour()+" "+i.getLocation()+" "+i.getDate()+" "+i.getDescription()+" "+i.getStatus()).toLowerCase(Locale.ROOT).contains(key)).sorted(Comparator.comparing(ItemReport::getDate).reversed()).toArray(ItemReport[]::new);
     }
-
-    public ItemReport[] getAll() {
-        ItemReport[] result = new ItemReport[count];
-        System.arraycopy(reports, 0, result, 0, count);
-        return result;
-    }
-
-    public int size() { return count; }
-
-    public void displayAll() {
-        if (count == 0) { System.out.println("No reports available."); return; }
-        for (int i = 0; i < count; i++) reports[i].displayDetails();
-    }
-
+    public ItemReport[] getAll() { return reports.toArray(new ItemReport[0]); }
+    public int size() { return reports.size(); }
+    public void displayAll() { if(reports.isEmpty()) System.out.println("No reports available."); for(ItemReport i:reports) i.displayDetails(); }
     public void load(ItemReport item) { add(item); }
 }
