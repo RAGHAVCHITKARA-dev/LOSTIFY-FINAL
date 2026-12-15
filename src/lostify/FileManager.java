@@ -32,7 +32,7 @@ public class FileManager {
         if (!Files.exists(file)) return;
         try {
             for (String line : Files.readAllLines(file, StandardCharsets.UTF_8)) {
-                String[] f = line.split("\\\\|", -1);
+                String[] f = line.split("\\|", -1);
                 if (f.length != 8) continue;
                 String type = decode(f[0]);
                 String id = decode(f[1]);
@@ -59,9 +59,9 @@ public class FileManager {
         if (!Files.exists(file)) return;
         try {
             for (String line : Files.readAllLines(file, StandardCharsets.UTF_8)) {
-                String[] f = line.split("\\\\|", 4);
+                String[] f = line.split("\\|", 4);
                 if (f.length < 4) continue;
-                String[] details = decode(f[3]).split("\\\\|", 4);
+                String[] details = decode(f[3]).split("\\|", 4);
                 if (details.length == 4) history.load(new MatchResult(details[0], details[1],
                         Integer.parseInt(details[2]), details[3]));
             }
